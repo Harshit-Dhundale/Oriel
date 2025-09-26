@@ -1,0 +1,10 @@
+Class and object
+
+Classes and objects are the two main
+aspects of object-oriented programming
+e Aclass is a blueprint or templete from
+which objects are created
+An object is a real world entity which has
+state and behavior
+
+J

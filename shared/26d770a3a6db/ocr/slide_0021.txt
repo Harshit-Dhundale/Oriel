@@ -1,0 +1,6 @@
+e Ifthe child class implements the same method
+present in the parent class again, it is known as
+method overnding
+
+Method overriding helps us to classify a behavior
+that is specific to the child class

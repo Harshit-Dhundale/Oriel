@@ -1,0 +1,249 @@
+
+
+INDEX
+
+e What is OOPs
+Classes and objects
+° Methods
+
+e Java Constructor
+
+° Pillars of OOPs
+
+W 1s
+
+Programming?
+
+© Object Oriented Programming tnes to map code
+instructions with real world making the code short
+and easier to understand
+
+© Solving a problem by creating objects is one of the
+most popular approach in programming
+
+» It follows DRY principle -Do Not Repeat Yourself
+
+This is called object oriented programming
+
+Class and object
+
+Classes and objects are the two main
+aspects of object-oriented programming
+e Aclass is a blueprint or templete from
+which objects are created
+An object is a real world entity which has
+state and behavior
+
+J
+
+Example -
+
+Methods in java
+
+e Amethod is a block of code which only runs when it
+Is called
+
+e You can pass data. known as parameters, into a
+method
+
+Methods are used to perform certain actions, and
+they are also kn as functions
+
+° Why use methods? To reuse code: define the code
+once, and use it many times
+
+e Amethe
+is called
+e You can
+method
+Methods
+they are
+Why use mietiivds
+once, and use it
+
+oe
+
+Lin, tet cy
+ret ype fik {
+
+(he opjeete
+
+se code deline the code:
+nany times
+
+Const uctot«
+
+© Acot *"ructor ir’ 4va is a “ecial m’ 10d that
+used, L initializ¢ bjects.
+1a OF
+
+pa is
+
+© The + ¢4!stu Kl ame mu, matcht , class1 me,
+
+and Resin ot Not p a retuts itype (liks void) ert
+ruc
+
+eThe: istructo: called: enthec :ctiscre ed
+_—
+
+
+
+
+
+Abstraction
+
+* Let's suppose you want to turn on the bulb in your room
+What do you do to switch on the bulb. You simply press
+the button and the light bulb turns on. Right? Notice that
+here you're only concerned with your final result
+
+» More formally, data abstraction is the way through which
+only the essential info is st to the user, and all the
+internal details remain hidden from the user
+
+Inheritance
+
+The act of deriving new things from existing things
+in Java, one class can acquire all the properties and
+other some other class
+
+The class which inherits some
+sub class
+
+The class which ts inhe
+Inheritance h
+the reusability of the
+Example
+
+Rickshaw
+
+Phone
+
+haviors of
+
+er class 1s known as child class OF
+
+as parent class oF super class
+sent code because it increases,
+
+Types of Inheritance
+
+® The act of GAieritance
+
+he cla:
+subclass
+
+t support multiple inhentances
+in be achieved through
+
+unigiet ineraiince>
+
+e In single inheritance, a sub-class is derived from only
+one super class. It inherits the properties and
+
+behavior of a single-parent class Sometimes it is
+also known as simple inheritance
+
+Base Class A
+
+an interface
+
+a Multilevenhéieritance
+
+° Class that has more th sub-@ parent class 1s called
+multi-level inhentance inherthat the classes must be
+at different levels. Henoarentre exists a single base
+class and single deriveinheris but multiple
+
+intermediate base at
+=
+
+~ Hierarchical Inheritance
+
+° If a number of classes are derived from a single
+base class, it is called hierarchical inheritance
+
+Ba clady
+classes. Bp
+
+r —— ae
+
+¢ If a number of wonsises areorerived tme. Hybrige
+inheritéans it is Calieabhieturch} twanneritance
+
+inheritance = ;
+or
+
+Hybrid Inheritance
+
+e Hybrid means consist of more than one. Hybrid
+inheritance is the combination of two or more types of
+
+inheritance
+or
+(=
+
+=
+
+Polymorphism
+© One entity many forms.
+
+The word polymorphism comprises two words. poly
+which means many, and morph, which means forms
+
+In OOPs, polymorphism is the property that helps to
+performa single task in different ways
+
+Let us consider a real-life example of polymorphism. A
+woman at the same time can be a mother, wife, sister,
+daughter, etc Here, a woman is an entity having
+different forms
+
+Method overloading
+e Method overloading in java is a
+feature that allows a class to have
+
+more than one method with the same
+name but with different parameters.
+
+ad —— tt
+
+e Ifthe child class implements the same method
+present in the parent class again, it is known as
+method overnding
+
+Method overriding helps us to classify a behavior
+that is specific to the child class
+
+ue
+
+the sam nem meted,
+
+iat if { class again, tt Isik! ASA
+
+149 DENA
+
+Encapsulation
+
+The act of putting various components together (in a
+capsule)
+In java, the variables and methods are the components that
+
+are wrapped inside a single unit named class
+
+Allthe methods and vari. of a class remain hidden from
+any other class
+
+A automatic drink vending machine is an example of
+encapsulation
+
+Cold drinks inside the machine are data that is wrapped inside
+a single unit cold drink vendi achine
+
+ANY QUERY ?
+
+
+
+
+

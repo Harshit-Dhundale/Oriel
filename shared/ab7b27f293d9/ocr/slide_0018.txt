@@ -1,0 +1,10 @@
+Hybrid Inheritance
+
+e Hybrid means consist of more than one. Hybrid
+inheritance is the combination of two or more types of
+
+inheritance
+or
+(=
+
+=

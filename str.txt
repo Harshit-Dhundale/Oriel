@@ -1,0 +1,2650 @@
+docker-compose.yml
+<<<
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-oriel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-oriel}
+      POSTGRES_DB: ${POSTGRES_DB:-oriel}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  backend:
+    build: ./backend
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - qdrant
+      - redis
+    volumes:
+      - ./shared:/data
+    ports:
+      - "8000:8000"
+
+  worker:
+    build: ./backend
+    env_file:
+      - .env
+    command: ["/bin/bash", "-c", "bash /app/worker_boot.sh"]
+    depends_on:
+      - backend
+      - redis
+    volumes:
+      - ./shared:/data
+
+  frontend:
+    build: ./frontend
+    env_file:
+      - .env
+    depends_on:
+      - backend
+    volumes:
+      - ./shared:/data
+    ports:
+      - "8501:8501"
+
+volumes:
+  pgdata:
+  qdrant_storage:
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-oriel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-oriel}
+      POSTGRES_DB: ${POSTGRES_DB:-oriel}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  backend:
+    build: ./backend
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - qdrant
+      - redis
+    volumes:
+      - ./shared:/data
+    ports:
+      - "8000:8000"
+
+  worker:
+    build: ./backend
+    env_file:
+      - .env
+    command: ["/bin/bash", "-c", "bash /app/worker_boot.sh"]
+    depends_on:
+      - backend
+      - redis
+    volumes:
+      - ./shared:/data
+
+  frontend:
+    build: ./frontend
+    env_file:
+      - .env
+    depends_on:
+      - backend
+    volumes:
+      - ./shared:/data
+    ports:
+      - "8501:8501"
+
+volumes:
+  pgdata:
+  qdrant_storage:
+
+>>>
+
+Makefile
+<<<
+# Makefile
+
+.PHONY: up down clean logs backend worker frontend
+
+# Bring up the Docker containers with build
+up:
+	docker compose up --build
+
+# Bring down the Docker containers
+down:
+	docker compose down
+
+# Clean up Docker volumes
+clean:
+	docker compose down -v
+
+# Tail the Docker logs
+logs:
+	docker compose logs -f
+
+# Run the backend service
+backend:
+	docker compose run --rm backend bash
+
+# Run the worker service
+worker:
+	docker compose run --rm worker bash
+
+# Run the frontend service
+frontend:
+	docker compose run --rm frontend bash
+# Makefile
+
+.PHONY: up down clean logs backend worker frontend
+
+# Bring up the Docker containers with build
+up:
+	docker compose up --build
+
+# Bring down the Docker containers
+down:
+	docker compose down
+
+# Clean up Docker volumes
+clean:
+	docker compose down -v
+
+# Tail the Docker logs
+logs:
+	docker compose logs -f
+
+# Run the backend service
+backend:
+	docker compose run --rm backend bash
+
+# Run the worker service
+worker:
+	docker compose run --rm worker bash
+
+# Run the frontend service
+frontend:
+	docker compose run --rm frontend bash
+
+>>>
+
+README.md
+<<<
+
+# Oriel — Video → Knowledge RAG
+
+Convert long educational videos into a structured, searchable knowledge base with transcripts, slide OCR, embeddings, and a RAG chat UI.
+
+## Quickstart
+bash cp .env.example .env # Fill OPENAI_API_KEY (and GEMINI_API_KEY if using Gemini) make up
+`
+
+* Streamlit UI: [http://localhost:8501](http://localhost:8501)
+* FastAPI docs: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+## Workflow
+
+1. Ingest video (URL or upload)
+2. Extract audio, transcribe (faster-whisper)
+3. Detect slides (OpenCV + SSIM), OCR (Tesseract)
+4. Clean & chunk text
+5. Embed chunks (OpenAI), upsert to Qdrant
+6. Ask questions — RAG uses top-k chunks for grounded answers
+
+## Data Layout
+
+* `/data/{video_id}/video.mp4`
+* `/data/{video_id}/audio.wav`
+* `/data/{video_id}/slides/slide_0001.png` ...
+* `/data/{video_id}/slides.pdf`
+* `/data/{video_id}/transcript.json` + `transcript.txt`
+* `/data/{video_id}/ocr/slide_0001.txt` ...
+* `/data/{video_id}/kb.jsonl` (merged, cleaned)
+# Oriel — Video → Knowledge RAG
+
+Convert long educational videos into a structured, searchable knowledge base with transcripts, slide OCR, embeddings, and a RAG chat UI.
+
+## Quickstart
+bash cp .env.example .env # Fill OPENAI_API_KEY (and GEMINI_API_KEY if using Gemini) make up
+`
+
+* Streamlit UI: [http://localhost:8501](http://localhost:8501)
+* FastAPI docs: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+## Workflow
+
+1. Ingest video (URL or upload)
+2. Extract audio, transcribe (faster-whisper)
+3. Detect slides (OpenCV + SSIM), OCR (Tesseract)
+4. Clean & chunk text
+5. Embed chunks (OpenAI), upsert to Qdrant
+6. Ask questions — RAG uses top-k chunks for grounded answers
+
+## Data Layout
+
+* `/data/{video_id}/video.mp4`
+* `/data/{video_id}/audio.wav`
+* `/data/{video_id}/slides/slide_0001.png` ...
+* `/data/{video_id}/slides.pdf`
+* `/data/{video_id}/transcript.json` + `transcript.txt`
+* `/data/{video_id}/ocr/slide_0001.txt` ...
+* `/data/{video_id}/kb.jsonl` (merged, cleaned)
+>>>
+
+backend/Dockerfile
+<<<
+FROM python:3.11-slim
+
+# System deps
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    tesseract-ocr \
+    libgl1 \
+    libglib2.0-0 \
+    gcc g++ build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Requirements first (layer cache)
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+# App code
+COPY app /app/app
+
+# Celery boot helper
+RUN printf '#!/usr/bin/env bash\ncelery -A app.tasks.celery_app worker --loglevel=INFO --concurrency=1\n' > /app/worker_boot.sh \
+    && chmod +x /app/worker_boot.sh
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+FROM python:3.11-slim
+
+# System deps
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    tesseract-ocr \
+    libgl1 \
+    libglib2.0-0 \
+    gcc g++ build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Requirements first (layer cache)
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+# App code
+COPY app /app/app
+
+# Celery boot helper
+RUN printf '#!/usr/bin/env bash\ncelery -A app.tasks.celery_app worker --loglevel=INFO --concurrency=1\n' > /app/worker_boot.sh \
+    && chmod +x /app/worker_boot.sh
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+>>>
+
+backend/requirements.txt
+<<<
+fastapi==0.114.2
+uvicorn[standard]==0.30.6
+pydantic==2.9.1
+pydantic-settings==2.5.2
+SQLAlchemy==2.0.35
+psycopg[binary]==3.2.1
+python-dotenv==1.0.1
+
+celery==5.4.0
+redis==5.0.8
+
+httpx==0.27.2
+httpcore==1.0.5
+
+yt-dlp==2024.8.6
+moviepy==1.0.3
+
+faster-whisper==1.0.3
+opencv-python-headless==4.10.0.84
+numpy==1.26.4
+pillow==10.4.0
+pytesseract==0.3.13
+scikit-image==0.24.0
+
+qdrant-client==1.9.1
+openai==1.47.0
+google-generativeai==0.7.2
+tqdm==4.66.5
+tenacity==9.0.0
+requests==2.32.3
+python-multipart==0.0.9
+structlog==24.4.0
+fastapi==0.114.2
+uvicorn[standard]==0.30.6
+pydantic==2.9.1
+pydantic-settings==2.5.2
+SQLAlchemy==2.0.35
+psycopg[binary]==3.2.1
+python-dotenv==1.0.1
+
+celery==5.4.0
+redis==5.0.8
+
+httpx==0.27.2
+httpcore==1.0.5
+
+yt-dlp==2024.8.6
+moviepy==1.0.3
+
+faster-whisper==1.0.3
+opencv-python-headless==4.10.0.84
+numpy==1.26.4
+pillow==10.4.0
+pytesseract==0.3.13
+scikit-image==0.24.0
+
+qdrant-client==1.9.1
+openai==1.47.0
+google-generativeai==0.7.2
+tqdm==4.66.5
+tenacity==9.0.0
+requests==2.32.3
+python-multipart==0.0.9
+structlog==24.4.0
+
+>>>
+
+backend/app/config.py
+<<<
+from pydantic_settings import BaseSettings
+from pydantic import Field
+
+class Settings(BaseSettings):
+    # DB
+    DATABASE_URL: str = "postgresql+psycopg2://oriel:oriel@postgres:5432/oriel"
+
+    # Redis/Celery
+    REDIS_URL: str = "redis://redis:6379/0"
+
+    # Qdrant
+    QDRANT_URL: str = "http://qdrant:6333"
+    QDRANT_API_KEY: str = ""
+
+    # Storage
+    STORAGE_DIR: str = "/data"
+
+    # OCR / Tesseract
+    TESSERACT_LANG: str = "eng"
+
+    # Transcription
+    WHISPER_MODEL: str = "small"
+
+    # Embeddings
+    EMBEDDING_PROVIDER: str = "openai"
+    EMBEDDING_MODEL: str = "text-embedding-3-small"
+
+    # LLM
+    LLM_PROVIDER: str = "openai"
+    LLM_MODEL: str = "gpt-4o-mini"
+
+    # Keys
+    OPENAI_API_KEY: str = ""
+    GEMINI_API_KEY: str = ""
+    
+    YTDLP_COOKIEFILE: str = ""
+    YTDLP_PLAYER_CLIENT: str = "android"
+    YTDLP_UA: str = ""
+
+    # Misc
+    ALLOWED_HOSTS: str = "*"
+    WHISPER_LANGUAGE_HINT: str = ""
+    # Whisper / VAD tuning
+    WHISPER_LANGUAGE_HINT: str = ""        # e.g., "en"; leave empty to auto-detect
+    WHISPER_VAD_THRESHOLD: float = 0.3     # lower = less aggressive VAD (default ~0.5)
+    WHISPER_VAD_MIN_SIL_MS: int = 500      # tolerate shorter quiet gaps
+
+
+    class Config:
+        env_file = ".env"
+
+settings = Settings()
+from pydantic_settings import BaseSettings
+from pydantic import Field
+
+class Settings(BaseSettings):
+    # DB
+    DATABASE_URL: str = "postgresql+psycopg2://oriel:oriel@postgres:5432/oriel"
+
+    # Redis/Celery
+    REDIS_URL: str = "redis://redis:6379/0"
+
+    # Qdrant
+    QDRANT_URL: str = "http://qdrant:6333"
+    QDRANT_API_KEY: str = ""
+
+    # Storage
+    STORAGE_DIR: str = "/data"
+
+    # OCR / Tesseract
+    TESSERACT_LANG: str = "eng"
+
+    # Transcription
+    WHISPER_MODEL: str = "small"
+
+    # Embeddings
+    EMBEDDING_PROVIDER: str = "openai"
+    EMBEDDING_MODEL: str = "text-embedding-3-small"
+
+    # LLM
+    LLM_PROVIDER: str = "openai"
+    LLM_MODEL: str = "gpt-4o-mini"
+
+    # Keys
+    OPENAI_API_KEY: str = ""
+    GEMINI_API_KEY: str = ""
+    
+    YTDLP_COOKIEFILE: str = ""
+    YTDLP_PLAYER_CLIENT: str = "android"
+    YTDLP_UA: str = ""
+
+    # Misc
+    ALLOWED_HOSTS: str = "*"
+    WHISPER_LANGUAGE_HINT: str = ""
+    # Whisper / VAD tuning
+    WHISPER_LANGUAGE_HINT: str = ""        # e.g., "en"; leave empty to auto-detect
+    WHISPER_VAD_THRESHOLD: float = 0.3     # lower = less aggressive VAD (default ~0.5)
+    WHISPER_VAD_MIN_SIL_MS: int = 500      # tolerate shorter quiet gaps
+
+
+    class Config:
+        env_file = ".env"
+
+settings = Settings()
+
+>>>
+
+backend/app/database.py
+<<<
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, DeclarativeBase
+
+from .config import settings
+
+engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+class Base(DeclarativeBase):
+    pass
+
+def init_db():
+    from . import models  # noqa: F401
+    Base.metadata.create_all(bind=engine)
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, DeclarativeBase
+
+from .config import settings
+
+engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+class Base(DeclarativeBase):
+    pass
+
+def init_db():
+    from . import models  # noqa: F401
+    Base.metadata.create_all(bind=engine)
+
+>>>
+
+backend/app/deps.py
+<<<
+from .database import SessionLocal
+from typing import Generator
+
+def get_db() -> Generator:
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+from .database import SessionLocal
+from typing import Generator
+
+def get_db() -> Generator:
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+>>>
+
+backend/app/main.py
+<<<
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from .config import settings
+from .database import init_db
+from .routes import health, ingest, query
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="Oriel API")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.include_router(health.router, prefix="/api")
+    app.include_router(ingest.router, prefix="/api")
+    app.include_router(query.router, prefix="/api")
+    return app
+
+app = create_app()
+
+@app.on_event("startup")
+def on_startup():
+    init_db()
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from .config import settings
+from .database import init_db
+from .routes import health, ingest, query
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="Oriel API")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.include_router(health.router, prefix="/api")
+    app.include_router(ingest.router, prefix="/api")
+    app.include_router(query.router, prefix="/api")
+    return app
+
+app = create_app()
+
+@app.on_event("startup")
+def on_startup():
+    init_db()
+
+>>>
+
+backend/app/models.py
+<<<
+from sqlalchemy import Column, Integer, String, Text, Float, ForeignKey, DateTime
+from sqlalchemy.orm import relationship, Mapped, mapped_column
+from datetime import datetime
+from .database import Base
+
+class Video(Base):
+    __tablename__ = "videos"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True, autoincrement=True)
+    video_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(512))
+    duration: Mapped[float] = mapped_column(Float, default=0.0)
+    source_url: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+    transcripts = relationship("TranscriptSegment", back_populates="video", cascade="all, delete-orphan")
+    slides = relationship("Slide", back_populates="video", cascade="all, delete-orphan")
+    chunks = relationship("Chunk", back_populates="video", cascade="all, delete-orphan")
+
+class TranscriptSegment(Base):
+    __tablename__ = "transcripts"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    video_id_fk: Mapped[int] = mapped_column(Integer, ForeignKey("videos.id", ondelete="CASCADE"))
+    start: Mapped[float] = mapped_column(Float)
+    end: Mapped[float] = mapped_column(Float)
+    text: Mapped[str] = mapped_column(Text)
+
+    video = relationship("Video", back_populates="transcripts")
+
+class Slide(Base):
+    __tablename__ = "slides"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    video_id_fk: Mapped[int] = mapped_column(Integer, ForeignKey("videos.id", ondelete="CASCADE"))
+    slide_number: Mapped[int] = mapped_column(Integer)
+    image_path: Mapped[str] = mapped_column(Text)
+    ocr_text: Mapped[str] = mapped_column(Text, default="")
+
+    video = relationship("Video", back_populates="slides")
+
+class Chunk(Base):
+    __tablename__ = "chunks"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    video_id_fk: Mapped[int] = mapped_column(Integer, ForeignKey("videos.id", ondelete="CASCADE"))
+    chunk_id: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    source: Mapped[str] = mapped_column(String(32))  # transcript|slide
+    start: Mapped[float] = mapped_column(Float, default=0.0)
+    end: Mapped[float] = mapped_column(Float, default=0.0)
+    text: Mapped[str] = mapped_column(Text)
+
+    video = relationship("Video", back_populates="chunks")
+from sqlalchemy import Column, Integer, String, Text, Float, ForeignKey, DateTime
+from sqlalchemy.orm import relationship, Mapped, mapped_column
+from datetime import datetime
+from .database import Base
+
+class Video(Base):
+    __tablename__ = "videos"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True, autoincrement=True)
+    video_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(512))
+    duration: Mapped[float] = mapped_column(Float, default=0.0)
+    source_url: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+    transcripts = relationship("TranscriptSegment", back_populates="video", cascade="all, delete-orphan")
+    slides = relationship("Slide", back_populates="video", cascade="all, delete-orphan")
+    chunks = relationship("Chunk", back_populates="video", cascade="all, delete-orphan")
+
+class TranscriptSegment(Base):
+    __tablename__ = "transcripts"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    video_id_fk: Mapped[int] = mapped_column(Integer, ForeignKey("videos.id", ondelete="CASCADE"))
+    start: Mapped[float] = mapped_column(Float)
+    end: Mapped[float] = mapped_column(Float)
+    text: Mapped[str] = mapped_column(Text)
+
+    video = relationship("Video", back_populates="transcripts")
+
+class Slide(Base):
+    __tablename__ = "slides"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    video_id_fk: Mapped[int] = mapped_column(Integer, ForeignKey("videos.id", ondelete="CASCADE"))
+    slide_number: Mapped[int] = mapped_column(Integer)
+    image_path: Mapped[str] = mapped_column(Text)
+    ocr_text: Mapped[str] = mapped_column(Text, default="")
+
+    video = relationship("Video", back_populates="slides")
+
+class Chunk(Base):
+    __tablename__ = "chunks"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    video_id_fk: Mapped[int] = mapped_column(Integer, ForeignKey("videos.id", ondelete="CASCADE"))
+    chunk_id: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    source: Mapped[str] = mapped_column(String(32))  # transcript|slide
+    start: Mapped[float] = mapped_column(Float, default=0.0)
+    end: Mapped[float] = mapped_column(Float, default=0.0)
+    text: Mapped[str] = mapped_column(Text)
+
+    video = relationship("Video", back_populates="chunks")
+
+>>>
+
+backend/app/schemas.py
+<<<
+from pydantic import BaseModel, Field
+from typing import List, Optional
+
+class IngestURLRequest(BaseModel):
+    url: str
+    title: Optional[str] = None
+
+class IngestUploadResponse(BaseModel):
+    job_id: str
+    video_id: str
+
+class JobStatus(BaseModel):
+    job_id: str
+    status: str
+    detail: Optional[str] = None
+    video_id: Optional[str] = None
+
+class QueryRequest(BaseModel):
+    query: str
+    top_k: int = 5
+    video_id: Optional[str] = None
+
+class Reference(BaseModel):
+    chunk_id: str
+    source: str
+    start: float
+    end: float
+    text_snippet: str
+
+class QueryResponse(BaseModel):
+    answer: str
+    references: List[Reference]
+from pydantic import BaseModel, Field
+from typing import List, Optional
+
+class IngestURLRequest(BaseModel):
+    url: str
+    title: Optional[str] = None
+
+class IngestUploadResponse(BaseModel):
+    job_id: str
+    video_id: str
+
+class JobStatus(BaseModel):
+    job_id: str
+    status: str
+    detail: Optional[str] = None
+    video_id: Optional[str] = None
+
+class QueryRequest(BaseModel):
+    query: str
+    top_k: int = 5
+    video_id: Optional[str] = None
+
+class Reference(BaseModel):
+    chunk_id: str
+    source: str
+    start: float
+    end: float
+    text_snippet: str
+
+class QueryResponse(BaseModel):
+    answer: str
+    references: List[Reference]
+
+>>>
+
+backend/app/tasks.py
+<<<
+import io
+from celery import Celery, states
+from celery.result import AsyncResult
+from sqlalchemy.orm import Session
+from .config import settings
+from .database import SessionLocal, init_db
+from .utils.logging import logger
+from .services.video import download_video, video_dir
+from .services.audio import extract_audio
+from .services.transcript import transcribe
+from .services.slides import detect_slides
+from .services.ocr import ocr_slides
+from .services.chunk import build_chunks
+from .services.vectorstore import upsert_chunks
+from .models import Video, TranscriptSegment, Slide, Chunk
+from sqlalchemy.exc import IntegrityError
+
+celery_app = Celery("oriel",
+                    broker=settings.REDIS_URL,
+                    backend=settings.REDIS_URL)
+
+def _db() -> Session:
+    return SessionLocal()
+
+def _save_transcript(db: Session, vrow: Video, tdict: dict):
+    for s in tdict.get("segments", []):
+        db.add(TranscriptSegment(video=vrow, start=float(s["start"]), end=float(s["end"]), text=s["text"]))
+    db.commit()
+
+def _save_slides(db: Session, vrow: Video, slides: list[str], ocr_map: dict):
+    for i, p in enumerate(slides, 1):
+        db.add(Slide(video=vrow, slide_number=i, image_path=p, ocr_text=ocr_map.get(p,"")))
+    db.commit()
+
+def _save_chunks(db: Session, vrow: Video, chunks: list[dict]):
+    for c in chunks:
+        db.add(Chunk(
+            video=vrow,
+            chunk_id=c["chunk_id"],
+            source=c["source"],
+            start=c["start"],
+            end=c["end"],
+            text=c["text"]
+        ))
+    try:
+        db.commit()
+    except IntegrityError as e:
+        db.rollback()
+        # Filter out any duplicates and retry once
+        existing_ids = {
+            row[0] for row in db.query(Chunk.chunk_id)
+            .filter(Chunk.chunk_id.in_([c["chunk_id"] for c in chunks]))
+            .all()
+        }
+        to_add = [c for c in chunks if c["chunk_id"] not in existing_ids]
+        for c in to_add:
+            db.add(Chunk(
+                video=vrow,
+                chunk_id=c["chunk_id"],
+                source=c["source"],
+                start=c["start"],
+                end=c["end"],
+                text=c["text"]
+            ))
+        db.commit()
+
+@celery_app.task(bind=True)
+def ingest_url_task(self, url: str, video_id: str, title_hint: str):
+    init_db()
+    self.update_state(state="STARTED", meta={"status":"downloading", "video_id": video_id})
+    db = _db()
+    try:
+        vpath, title, duration = download_video(url, video_id, title_hint)
+        vrow = Video(video_id=video_id, title=title, duration=duration, source_url=url)
+        db.add(vrow); db.commit(); db.refresh(vrow)
+
+        self.update_state(state="PROGRESS", meta={"status":"audio_extract", "video_id": video_id})
+        apath = extract_audio(vpath)
+
+        self.update_state(state="PROGRESS", meta={"status":"transcribing", "video_id": video_id})
+        tdict = transcribe(apath)
+        _save_transcript(db, vrow, tdict)
+
+        self.update_state(state="PROGRESS", meta={"status":"slide_detect", "video_id": video_id})
+        slides = detect_slides(vpath)
+
+        self.update_state(state="PROGRESS", meta={"status":"ocr_slides", "video_id": video_id})
+        ocr_map = ocr_slides(slides)
+        _save_slides(db, vrow, slides, ocr_map)
+
+        self.update_state(state="PROGRESS", meta={"status":"chunk_embed", "video_id": video_id})
+        chunks = build_chunks(video_id, tdict, ocr_map)
+        _save_chunks(db, vrow, chunks)
+        upsert_chunks(video_id, chunks)
+
+        return {"status":"completed", "video_id": video_id}
+    except Exception as e:
+        logger.exception("ingest failed", error=str(e))
+        # Do NOT set FAILURE here; Celery will do it and encode the exception properly.
+        # If you want the UI to see video_id while failing, stash it in PROGRESS just before raising.
+        try:
+            self.update_state(state="PROGRESS", meta={"status": "error", "detail": str(e), "video_id": video_id})import io
+from celery import Celery, states
+from celery.result import AsyncResult
+from sqlalchemy.orm import Session
+from .config import settings
+from .database import SessionLocal, init_db
+from .utils.logging import logger
+from .services.video import download_video, video_dir
+from .services.audio import extract_audio
+from .services.transcript import transcribe
+from .services.slides import detect_slides
+from .services.ocr import ocr_slides
+from .services.chunk import build_chunks
+from .services.vectorstore import upsert_chunks
+from .models import Video, TranscriptSegment, Slide, Chunk
+from sqlalchemy.exc import IntegrityError
+
+celery_app = Celery("oriel",
+                    broker=settings.REDIS_URL,
+                    backend=settings.REDIS_URL)
+
+def _db() -> Session:
+    return SessionLocal()
+
+def _save_transcript(db: Session, vrow: Video, tdict: dict):
+    for s in tdict.get("segments", []):
+        db.add(TranscriptSegment(video=vrow, start=float(s["start"]), end=float(s["end"]), text=s["text"]))
+    db.commit()
+
+def _save_slides(db: Session, vrow: Video, slides: list[str], ocr_map: dict):
+    for i, p in enumerate(slides, 1):
+        db.add(Slide(video=vrow, slide_number=i, image_path=p, ocr_text=ocr_map.get(p,"")))
+    db.commit()
+
+def _save_chunks(db: Session, vrow: Video, chunks: list[dict]):
+    for c in chunks:
+        db.add(Chunk(
+            video=vrow,
+            chunk_id=c["chunk_id"],
+            source=c["source"],
+            start=c["start"],
+            end=c["end"],
+            text=c["text"]
+        ))
+    try:
+        db.commit()
+    except IntegrityError as e:
+        db.rollback()
+        # Filter out any duplicates and retry once
+        existing_ids = {
+            row[0] for row in db.query(Chunk.chunk_id)
+            .filter(Chunk.chunk_id.in_([c["chunk_id"] for c in chunks]))
+            .all()
+        }
+        to_add = [c for c in chunks if c["chunk_id"] not in existing_ids]
+        for c in to_add:
+            db.add(Chunk(
+                video=vrow,
+                chunk_id=c["chunk_id"],
+                source=c["source"],
+                start=c["start"],
+                end=c["end"],
+                text=c["text"]
+            ))
+        db.commit()
+
+@celery_app.task(bind=True)
+def ingest_url_task(self, url: str, video_id: str, title_hint: str):
+    init_db()
+    self.update_state(state="STARTED", meta={"status":"downloading", "video_id": video_id})
+    db = _db()
+    try:
+        vpath, title, duration = download_video(url, video_id, title_hint)
+        vrow = Video(video_id=video_id, title=title, duration=duration, source_url=url)
+        db.add(vrow); db.commit(); db.refresh(vrow)
+
+        self.update_state(state="PROGRESS", meta={"status":"audio_extract", "video_id": video_id})
+        apath = extract_audio(vpath)
+
+        self.update_state(state="PROGRESS", meta={"status":"transcribing", "video_id": video_id})
+        tdict = transcribe(apath)
+        _save_transcript(db, vrow, tdict)
+
+        self.update_state(state="PROGRESS", meta={"status":"slide_detect", "video_id": video_id})
+        slides = detect_slides(vpath)
+
+        self.update_state(state="PROGRESS", meta={"status":"ocr_slides", "video_id": video_id})
+        ocr_map = ocr_slides(slides)
+        _save_slides(db, vrow, slides, ocr_map)
+
+        self.update_state(state="PROGRESS", meta={"status":"chunk_embed", "video_id": video_id})
+        chunks = build_chunks(video_id, tdict, ocr_map)
+        _save_chunks(db, vrow, chunks)
+        upsert_chunks(video_id, chunks)
+
+        return {"status":"completed", "video_id": video_id}
+    except Exception as e:
+        logger.exception("ingest failed", error=str(e))
+        # Do NOT set FAILURE here; Celery will do it and encode the exception properly.
+        # If you want the UI to see video_id while failing, stash it in PROGRESS just before raising.
+        try:
+            self.update_state(state="PROGRESS", meta={"status": "error", "detail": str(e), "video_id": video_id})
+        except Exception:
+            pass
+        raise
+
+    finally:
+        db.close()
+
+@celery_app.task(bind=True)
+def ingest_upload_task(self, filename: str, blob: bytes, video_id: str):
+    init_db()
+    self.update_state(state="STARTED", meta={"status":"saving_upload", "video_id": video_id})
+    db = _db()
+    try:
+        vdir = video_dir(video_id)
+        vdir.mkdir(parents=True, exist_ok=True)
+        vpath = vdir / "video.mp4"
+        with open(vpath, "wb") as f:
+            f.write(blob)
+        vrow = Video(video_id=video_id, title=filename, duration=0.0, source_url="upload")
+        db.add(vrow); db.commit(); db.refresh(vrow)
+
+        self.update_state(state="PROGRESS", meta={"status":"audio_extract", "video_id": video_id})
+        apath = extract_audio(str(vpath))
+
+        self.update_state(state="PROGRESS", meta={"status":"transcribing", "video_id": video_id})
+        tdict = transcribe(apath)
+        _save_transcript(db, vrow, tdict)
+
+        self.update_state(state="PROGRESS", meta={"status":"slide_detect", "video_id": video_id})
+        slides = detect_slides(str(vpath))
+
+        self.update_state(state="PROGRESS", meta={"status":"ocr_slides", "video_id": video_id})
+        ocr_map = ocr_slides(slides)
+        _save_slides(db, vrow, slides, ocr_map)
+
+        self.update_state(state="PROGRESS", meta={"status":"chunk_embed", "video_id": video_id})
+        chunks = build_chunks(video_id, tdict, ocr_map)
+        _save_chunks(db, vrow, chunks)
+        upsert_chunks(video_id, chunks)
+
+        return {"status":"completed", "video_id": video_id}
+    except Exception as e:
+        self.update_state(state=states.FAILURE, meta={"status":"error", "detail": str(e), "video_id": video_id})
+        raise
+    finally:
+        db.close()
+
+def get_task_state(job_id: str) -> dict:
+    res = AsyncResult(job_id, app=celery_app)
+    # Safely read state; Celery may raise if previous meta was malformed
+    try:
+        state = res.state
+    except Exception as e:
+        return {"status": "UNKNOWN", "detail": f"could not read task state: {e}"}
+
+    info = {}
+    try:
+        raw_info = res.info  # may be exception, string, or dict
+        if isinstance(raw_info, dict):
+            info = raw_info
+        else:
+            info = {"detail": str(raw_info)}
+    except Exception as e:
+        info = {"detail": f"could not decode task info: {e}"}
+
+    # If failed, try to add human-readable detail
+    if state == "FAILURE":
+        try:
+            detail = str(res.result)  # underlying exception
+            if detail and "detail" not in info:
+                info["detail"] = detail
+        except Exception:
+            pass
+
+    return {"status": state, "video_id": info.get("video_id"), **info}
+
+>>>
+
+backend/app/__init__.py
+<<<
+# empty init to make "app" a package
+# empty init to make "app" a package
+
+>>>
+
+backend/app/routes/health.py
+<<<
+from fastapi import APIRouter
+
+router = APIRouter()
+
+@router.get("/health")
+def health():
+    return {"status": "ok"}
+from fastapi import APIRouter
+
+router = APIRouter()
+
+@router.get("/health")
+def health():
+    return {"status": "ok"}
+
+>>>
+
+backend/app/routes/ingest.py
+<<<
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
+from sqlalchemy.orm import Session
+from ..deps import get_db
+from ..schemas import IngestURLRequest, IngestUploadResponse, JobStatus
+from ..tasks import ingest_url_task, ingest_upload_task, get_task_state
+from ..services.video import new_video_id
+from ..utils.logging import logger
+
+router = APIRouter()
+
+@router.post("/ingest/url", response_model=IngestUploadResponse)
+def ingest_url(req: IngestURLRequest, db: Session = Depends(get_db)):
+    vid = new_video_id()
+    job = ingest_url_task.delay(req.url, vid, req.title or "")
+    return IngestUploadResponse(job_id=job.id, video_id=vid)
+
+@router.post("/ingest/upload", response_model=IngestUploadResponse)
+async def ingest_upload(file: UploadFile = File(...), db: Session = Depends(get_db)):
+    vid = new_video_id()
+    job = ingest_upload_task.delay(file.filename, await file.read(), vid)
+    return IngestUploadResponse(job_id=job.id, video_id=vid)
+
+@router.get("/jobs/{job_id}", response_model=JobStatus)
+def job_status(job_id: str):
+    state = get_task_state(job_id)
+    return JobStatus(job_id=job_id, status=state.get("status","unknown"), detail=state.get("detail"), video_id=state.get("video_id"))
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
+from sqlalchemy.orm import Session
+from ..deps import get_db
+from ..schemas import IngestURLRequest, IngestUploadResponse, JobStatus
+from ..tasks import ingest_url_task, ingest_upload_task, get_task_state
+from ..services.video import new_video_id
+from ..utils.logging import logger
+
+router = APIRouter()
+
+@router.post("/ingest/url", response_model=IngestUploadResponse)
+def ingest_url(req: IngestURLRequest, db: Session = Depends(get_db)):
+    vid = new_video_id()
+    job = ingest_url_task.delay(req.url, vid, req.title or "")
+    return IngestUploadResponse(job_id=job.id, video_id=vid)
+
+@router.post("/ingest/upload", response_model=IngestUploadResponse)
+async def ingest_upload(file: UploadFile = File(...), db: Session = Depends(get_db)):
+    vid = new_video_id()
+    job = ingest_upload_task.delay(file.filename, await file.read(), vid)
+    return IngestUploadResponse(job_id=job.id, video_id=vid)
+
+@router.get("/jobs/{job_id}", response_model=JobStatus)
+def job_status(job_id: str):
+    state = get_task_state(job_id)
+    return JobStatus(job_id=job_id, status=state.get("status","unknown"), detail=state.get("detail"), video_id=state.get("video_id"))
+
+>>>
+
+backend/app/routes/query.py
+<<<
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+from ..deps import get_db
+from ..schemas import QueryRequest, QueryResponse, Reference
+from ..services.vectorstore import search
+from ..services.rag import generate_answer
+
+router = APIRouter()
+
+@router.post("/query", response_model=QueryResponse)
+def query(req: QueryRequest, db: Session = Depends(get_db)):
+    hits = search(req.query, top_k=req.top_k, video_id=req.video_id)
+    answer = generate_answer(req.query, hits)
+    refs = [
+        Reference(
+            chunk_id=h["chunk_id"],
+            source=h["source"],
+            start=h["start"],
+            end=h["end"],
+            text_snippet=h["text"][:240] + ("..." if len(h["text"])>240 else "")
+        ) for h in hits
+    ]
+    return QueryResponse(answer=answer, references=refs)
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+from ..deps import get_db
+from ..schemas import QueryRequest, QueryResponse, Reference
+from ..services.vectorstore import search
+from ..services.rag import generate_answer
+
+router = APIRouter()
+
+@router.post("/query", response_model=QueryResponse)
+def query(req: QueryRequest, db: Session = Depends(get_db)):
+    hits = search(req.query, top_k=req.top_k, video_id=req.video_id)
+    answer = generate_answer(req.query, hits)
+    refs = [
+        Reference(
+            chunk_id=h["chunk_id"],
+            source=h["source"],
+            start=h["start"],
+            end=h["end"],
+            text_snippet=h["text"][:240] + ("..." if len(h["text"])>240 else "")
+        ) for h in hits
+    ]
+    return QueryResponse(answer=answer, references=refs)
+
+>>>
+
+backend/app/routes/__init__.py
+<<<
+# package marker
+# package marker
+
+>>>
+
+backend/app/services/audio.py
+<<<
+import subprocess
+from pathlib import Path
+
+def extract_audio(video_path: str) -> str:
+    vp = Path(video_path)
+    ap = vp.parent / "audio.wav"
+    cmd = ["ffmpeg", "-y", "-i", str(vp), "-ac", "1", "-ar", "16000", str(ap)]
+    subprocess.run(cmd, check=True)
+    return str(ap)
+import subprocess
+from pathlib import Path
+
+def extract_audio(video_path: str) -> str:
+    vp = Path(video_path)
+    ap = vp.parent / "audio.wav"
+    cmd = ["ffmpeg", "-y", "-i", str(vp), "-ac", "1", "-ar", "16000", str(ap)]
+    subprocess.run(cmd, check=True)
+    return str(ap)
+
+>>>
+
+backend/app/services/chunk.py
+<<<
+from typing import Iterable, List, Dict
+import re
+import hashlib
+
+def clean_text(s: str) -> str:
+    s = s.replace("\u200b", " ")
+    s = re.sub(r"\s+", " ", s)
+    return s.strip()
+
+def hash_text(s: str) -> str:
+    return hashlib.md5(s.encode("utf-8")).hexdigest()[:16]
+
+def chunk_text(text: str, max_tokens: int = 500) -> List[str]:
+    # naive char-based approx; good enough w/ OpenAI short context
+    # ~4 chars ~ 1 token, so 500 tokens ≈ 2000 chars
+    window = 2000
+    overlap = 250
+    chunks = []
+    i = 0
+    while i < len(text):
+        chunk = text[i:i+window]
+        if not chunk:
+            break
+        chunks.append(chunk)
+        i += (window - overlap)
+    return chunks
+
+def build_chunks(video_id: str, transcript: dict | None, slide_texts: Dict[str, str] | None) -> List[dict]:
+    out = []
+    # transcript chunks
+    if transcript and transcript.get("segments"):
+        # stitch into ~500-token blocks using running concat until threshold
+        buf = []
+        start = None
+        cur_len = 0
+        target_chars = 2000
+        t_counter = 0
+        for seg in transcript["segments"]:
+            t = clean_text(seg["text"])
+            if not t:
+                continue
+            if start is None:
+                start = float(seg["start"])
+            buf.append(t)
+            cur_len += len(t) + 1
+            end = float(seg["end"])
+            if cur_len >= target_chars:
+                text = clean_text(" ".join(buf))
+                t_counter += 1
+                h8 = hash_text(text)[:8]
+                out.append({
+                    "source": "transcript",
+                    "start": start,
+                    "end": end,
+                    "text": text,
+                    "chunk_id": f"{video_id}:t:{t_counter:04d}:{h8}"
+                })
+                buf, start, cur_len = [], None, 0
+        if buf:
+            text = clean_text(" ".join(buf))
+            end = transcript["segments"][-1]["end"]
+            t_counter += 1
+            h8 = hash_text(text)[:8]
+            out.append({
+                "source": "transcript",
+                "start": start or 0.0,
+                "end": float(end),
+                "text": text,
+                "chunk_id": f"{video_id}:t:{t_counter:04d}:{h8}"
+            })
+    # slides chunks
+    if slide_texts:
+        merged = []
+        for path, txt in slide_texts.items():
+            merged.append(clean_text(txt))
+        merged_text = clean_text("\n\n".join(merged))
+        s_counter = 0
+        for ch in chunk_text(merged_text):
+            s_counter += 1
+            h8 = hash_text(ch)[:8]
+            out.append({
+                "source": "slide",
+                "start": 0.0,
+                "end": 0.0,
+                "text": ch,
+                "chunk_id": f"{video_id}:s:{s_counter:04d}:{h8}"
+            })
+    # Deduplicate by chunk_id just in case
+    seen = set()
+    unique_out = []
+    for c in out:
+        if c["chunk_id"] in seen:
+            continue
+        seen.add(c["chunk_id"])
+        unique_out.append(c)
+    return unique_out
+from typing import Iterable, List, Dict
+import re
+import hashlib
+
+def clean_text(s: str) -> str:
+    s = s.replace("\u200b", " ")
+    s = re.sub(r"\s+", " ", s)
+    return s.strip()
+
+def hash_text(s: str) -> str:
+    return hashlib.md5(s.encode("utf-8")).hexdigest()[:16]
+
+def chunk_text(text: str, max_tokens: int = 500) -> List[str]:
+    # naive char-based approx; good enough w/ OpenAI short context
+    # ~4 chars ~ 1 token, so 500 tokens ≈ 2000 chars
+    window = 2000
+    overlap = 250
+    chunks = []
+    i = 0
+    while i < len(text):
+        chunk = text[i:i+window]
+        if not chunk:
+            break
+        chunks.append(chunk)
+        i += (window - overlap)
+    return chunks
+
+def build_chunks(video_id: str, transcript: dict | None, slide_texts: Dict[str, str] | None) -> List[dict]:
+    out = []
+    # transcript chunks
+    if transcript and transcript.get("segments"):
+        # stitch into ~500-token blocks using running concat until threshold
+        buf = []
+        start = None
+        cur_len = 0
+        target_chars = 2000
+        t_counter = 0
+        for seg in transcript["segments"]:
+            t = clean_text(seg["text"])
+            if not t:
+                continue
+            if start is None:
+                start = float(seg["start"])
+            buf.append(t)
+            cur_len += len(t) + 1
+            end = float(seg["end"])
+            if cur_len >= target_chars:
+                text = clean_text(" ".join(buf))
+                t_counter += 1
+                h8 = hash_text(text)[:8]
+                out.append({
+                    "source": "transcript",
+                    "start": start,
+                    "end": end,
+                    "text": text,
+                    "chunk_id": f"{video_id}:t:{t_counter:04d}:{h8}"
+                })
+                buf, start, cur_len = [], None, 0
+        if buf:
+            text = clean_text(" ".join(buf))
+            end = transcript["segments"][-1]["end"]
+            t_counter += 1
+            h8 = hash_text(text)[:8]
+            out.append({
+                "source": "transcript",
+                "start": start or 0.0,
+                "end": float(end),
+                "text": text,
+                "chunk_id": f"{video_id}:t:{t_counter:04d}:{h8}"
+            })
+    # slides chunks
+    if slide_texts:
+        merged = []
+        for path, txt in slide_texts.items():
+            merged.append(clean_text(txt))
+        merged_text = clean_text("\n\n".join(merged))
+        s_counter = 0
+        for ch in chunk_text(merged_text):
+            s_counter += 1
+            h8 = hash_text(ch)[:8]
+            out.append({
+                "source": "slide",
+                "start": 0.0,
+                "end": 0.0,
+                "text": ch,
+                "chunk_id": f"{video_id}:s:{s_counter:04d}:{h8}"
+            })
+    # Deduplicate by chunk_id just in case
+    seen = set()
+    unique_out = []
+    for c in out:
+        if c["chunk_id"] in seen:
+            continue
+        seen.add(c["chunk_id"])
+        unique_out.append(c)
+    return unique_out
+
+>>>
+
+backend/app/services/embeddings.py
+<<<
+from typing import List
+from ..config import settings
+from openai import OpenAI
+
+_openai_client = None
+
+def _get_openai():
+    global _openai_client
+    if _openai_client is None:
+        try:
+            _openai_client = OpenAI(api_key=settings.OPENAI_API_KEY)
+        except TypeError as e:
+            msg = str(e)
+            if "unexpected keyword argument 'proxies'" in msg:
+                raise RuntimeError(
+                    "OpenAI client failed due to httpx incompatibility. "
+                    "Pin httpx==0.27.2 (or upgrade openai to a version compatible with httpx>=0.28)."
+                )
+            raise
+    return _openai_client
+
+
+def embed_texts(texts: List[str]) -> List[List[float]]:
+    provider = settings.EMBEDDING_PROVIDER.lower()
+    if provider == "openai":
+        client = _get_openai()
+        resp = client.embeddings.create(
+            model=settings.EMBEDDING_MODEL,
+            input=texts
+        )
+        return [d.embedding for d in resp.data]
+    else:
+        raise NotImplementedError(f"Embedding provider '{provider}' not implemented")
+from typing import List
+from ..config import settings
+from openai import OpenAI
+
+_openai_client = None
+
+def _get_openai():
+    global _openai_client
+    if _openai_client is None:
+        try:
+            _openai_client = OpenAI(api_key=settings.OPENAI_API_KEY)
+        except TypeError as e:
+            msg = str(e)
+            if "unexpected keyword argument 'proxies'" in msg:
+                raise RuntimeError(
+                    "OpenAI client failed due to httpx incompatibility. "
+                    "Pin httpx==0.27.2 (or upgrade openai to a version compatible with httpx>=0.28)."
+                )
+            raise
+    return _openai_client
+
+
+def embed_texts(texts: List[str]) -> List[List[float]]:
+    provider = settings.EMBEDDING_PROVIDER.lower()
+    if provider == "openai":
+        client = _get_openai()
+        resp = client.embeddings.create(
+            model=settings.EMBEDDING_MODEL,
+            input=texts
+        )
+        return [d.embedding for d in resp.data]
+    else:
+        raise NotImplementedError(f"Embedding provider '{provider}' not implemented")
+
+>>>
+
+backend/app/services/ocr.py
+<<<
+from pathlib import Path
+import pytesseract
+from PIL import Image, ImageFilter
+from ..config import settings
+
+def ocr_slides(slide_paths: list[str]) -> dict:
+    out_dir = Path(slide_paths[0]).parent.parent / "ocr"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    texts = {}
+    for p in slide_paths:
+        img = Image.open(p).convert("L")
+        img = img.filter(ImageFilter.MedianFilter(size=3))
+        txt = pytesseract.image_to_string(img, lang=settings.TESSERACT_LANG)
+        texts[p] = txt.strip()
+        with open(out_dir / (Path(p).stem + ".txt"), "w", encoding="utf-8") as f:
+            f.write(texts[p])
+    # merged file
+    merged = "\n\n".join(texts[p] for p in slide_paths)
+    with open(out_dir / "slides_ocr.txt", "w", encoding="utf-8") as f:
+        f.write(merged)
+    return texts
+from pathlib import Path
+import pytesseract
+from PIL import Image, ImageFilter
+from ..config import settings
+
+def ocr_slides(slide_paths: list[str]) -> dict:
+    out_dir = Path(slide_paths[0]).parent.parent / "ocr"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    texts = {}
+    for p in slide_paths:
+        img = Image.open(p).convert("L")
+        img = img.filter(ImageFilter.MedianFilter(size=3))
+        txt = pytesseract.image_to_string(img, lang=settings.TESSERACT_LANG)
+        texts[p] = txt.strip()
+        with open(out_dir / (Path(p).stem + ".txt"), "w", encoding="utf-8") as f:
+            f.write(texts[p])
+    # merged file
+    merged = "\n\n".join(texts[p] for p in slide_paths)
+    with open(out_dir / "slides_ocr.txt", "w", encoding="utf-8") as f:
+        f.write(merged)
+    return texts
+
+>>>
+
+backend/app/services/rag.py
+<<<
+from typing import List, Dict
+from ..config import settings
+from openai import OpenAI
+import google.generativeai as genai
+
+_openai = None
+def _oa():
+    global _openai
+    if _openai is None:
+        _openai = OpenAI(api_key=settings.OPENAI_API_KEY)
+    return _openai
+
+_genai_model = None
+def _gm():
+    global _genai_model
+    if _genai_model is None:
+        genai.configure(api_key=settings.GEMINI_API_KEY)
+        _genai_model = genai.GenerativeModel(settings.LLM_MODEL)
+    return _genai_model
+
+SYSTEM_PROMPT = (
+    "You are Oriel, a precise tutor. Answer only using the provided context. "
+    "If the answer is not in context, say you don't have enough information. "
+    "Cite slide numbers or transcript timestamps when relevant."
+)
+
+def _build_prompt(query: str, contexts: List[Dict]) -> str:
+    ctx_lines = []
+    for i, c in enumerate(contexts, 1):
+        tag = f"[{c['source'].upper()} {c.get('start',0):.0f}-{c.get('end',0):.0f}s]" if c["source"]=="transcript" else "[SLIDE]"
+        ctx_lines.append(f"{i}. {tag} {c['text']}")
+    ctx_block = "\n".join(ctx_lines)
+    return f"{SYSTEM_PROMPT}\n\nContext:\n{ctx_block}\n\nUser question: {query}\n\nAnswer:"
+
+def generate_answer(query: str, contexts: List[Dict]) -> str:
+    provider = settings.LLM_PROVIDER.lower()
+    prompt = _build_prompt(query, contexts)
+    if provider == "openai":
+        resp = _oa().chat.completions.create(
+            model=settings.LLM_MODEL,
+            messages=[
+                {"role":"system","content":SYSTEM_PROMPT},
+                {"role":"user","content": f"Context:\n{prompt}\n\nAnswer succinctly and cite the relevant segments."}
+            ],
+            temperature=0.2
+        )
+        return resp.choices[0].message.content.strip()
+    elif provider == "gemini":
+        out = _gm().generate_content(prompt)
+        return out.text.strip()
+    else:
+        raise NotImplementedError(f"LLM provider '{provider}' not implemented")
+from typing import List, Dict
+from ..config import settings
+from openai import OpenAI
+import google.generativeai as genai
+
+_openai = None
+def _oa():
+    global _openai
+    if _openai is None:
+        _openai = OpenAI(api_key=settings.OPENAI_API_KEY)
+    return _openai
+
+_genai_model = None
+def _gm():
+    global _genai_model
+    if _genai_model is None:
+        genai.configure(api_key=settings.GEMINI_API_KEY)
+        _genai_model = genai.GenerativeModel(settings.LLM_MODEL)
+    return _genai_model
+
+SYSTEM_PROMPT = (
+    "You are Oriel, a precise tutor. Answer only using the provided context. "
+    "If the answer is not in context, say you don't have enough information. "
+    "Cite slide numbers or transcript timestamps when relevant."
+)
+
+def _build_prompt(query: str, contexts: List[Dict]) -> str:
+    ctx_lines = []
+    for i, c in enumerate(contexts, 1):
+        tag = f"[{c['source'].upper()} {c.get('start',0):.0f}-{c.get('end',0):.0f}s]" if c["source"]=="transcript" else "[SLIDE]"
+        ctx_lines.append(f"{i}. {tag} {c['text']}")
+    ctx_block = "\n".join(ctx_lines)
+    return f"{SYSTEM_PROMPT}\n\nContext:\n{ctx_block}\n\nUser question: {query}\n\nAnswer:"
+
+def generate_answer(query: str, contexts: List[Dict]) -> str:
+    provider = settings.LLM_PROVIDER.lower()
+    prompt = _build_prompt(query, contexts)
+    if provider == "openai":
+        resp = _oa().chat.completions.create(
+            model=settings.LLM_MODEL,
+            messages=[
+                {"role":"system","content":SYSTEM_PROMPT},
+                {"role":"user","content": f"Context:\n{prompt}\n\nAnswer succinctly and cite the relevant segments."}
+            ],
+            temperature=0.2
+        )
+        return resp.choices[0].message.content.strip()
+    elif provider == "gemini":
+        out = _gm().generate_content(prompt)
+        return out.text.strip()
+    else:
+        raise NotImplementedError(f"LLM provider '{provider}' not implemented")
+
+>>>
+
+backend/app/services/slides.py
+<<<
+import cv2
+import os
+from pathlib import Path
+from typing import List
+from skimage.metrics import structural_similarity as ssim
+from PIL import Image
+
+def detect_slides(video_path: str, min_interval_sec: float = 1.0, ssim_drop: float = 0.25) -> List[str]:
+    """Sample frames each second, create a slide image when SSIM drops sufficiently."""
+    cap = cv2.VideoCapture(video_path)
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    step = max(int(fps * min_interval_sec), 1)
+
+    slides_dir = Path(video_path).parent / "slides"
+    slides_dir.mkdir(exist_ok=True, parents=True)
+
+    prev_gray = None
+    saved = []
+    idx = 0
+    slide_no = 1
+
+    while True:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
+        ret, frame = cap.read()
+        if not ret:
+            break
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        if prev_gray is None:
+            # first frame
+            out = slides_dir / f"slide_{slide_no:04d}.png"
+            cv2.imwrite(str(out), frame)
+            saved.append(str(out))
+            prev_gray = gray
+            slide_no += 1
+        else:
+            score = ssim(prev_gray, gray)
+            if score < (1.0 - ssim_drop):
+                out = slides_dir / f"slide_{slide_no:04d}.png"
+                cv2.imwrite(str(out), frame)
+                saved.append(str(out))
+                prev_gray = gray
+                slide_no += 1
+        idx += step
+    cap.release()
+
+    # Export a single PDF too
+    if saved:
+        imgs = [Image.open(p).convert("RGB") for p in saved]
+        pdf_path = slides_dir.parent / "slides.pdf"
+        imgs[0].save(pdf_path, save_all=True, append_images=imgs[1:])
+    return saved
+import cv2
+import os
+from pathlib import Path
+from typing import List
+from skimage.metrics import structural_similarity as ssim
+from PIL import Image
+
+def detect_slides(video_path: str, min_interval_sec: float = 1.0, ssim_drop: float = 0.25) -> List[str]:
+    """Sample frames each second, create a slide image when SSIM drops sufficiently."""
+    cap = cv2.VideoCapture(video_path)
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    step = max(int(fps * min_interval_sec), 1)
+
+    slides_dir = Path(video_path).parent / "slides"
+    slides_dir.mkdir(exist_ok=True, parents=True)
+
+    prev_gray = None
+    saved = []
+    idx = 0
+    slide_no = 1
+
+    while True:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
+        ret, frame = cap.read()
+        if not ret:
+            break
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        if prev_gray is None:
+            # first frame
+            out = slides_dir / f"slide_{slide_no:04d}.png"
+            cv2.imwrite(str(out), frame)
+            saved.append(str(out))
+            prev_gray = gray
+            slide_no += 1
+        else:
+            score = ssim(prev_gray, gray)
+            if score < (1.0 - ssim_drop):
+                out = slides_dir / f"slide_{slide_no:04d}.png"
+                cv2.imwrite(str(out), frame)
+                saved.append(str(out))
+                prev_gray = gray
+                slide_no += 1
+        idx += step
+    cap.release()
+
+    # Export a single PDF too
+    if saved:
+        imgs = [Image.open(p).convert("RGB") for p in saved]
+        pdf_path = slides_dir.parent / "slides.pdf"
+        imgs[0].save(pdf_path, save_all=True, append_images=imgs[1:])
+    return saved
+
+>>>
+
+backend/app/services/transcript.py
+<<<
+from pathlib import Path
+from typing import Optional
+from faster_whisper import WhisperModel
+
+from ..config import settings
+from ..utils.fileio import save_json
+
+
+def _collect_segments(segments_iter):
+    segs = []
+    for s in segments_iter:
+        segs.append({
+            "start": float(s.start),
+            "end": float(s.end),
+            "text": s.text.strip()
+        })
+    return segs
+
+
+def _transcribe_once(
+    model: WhisperModel,
+    audio_path: str,
+    use_vad: bool,
+    language: Optional[str] = None,
+):
+    kwargs = {}
+    if use_vad:
+        kwargs["vad_filter"] = True
+        kwargs["vad_parameters"] = {
+            "threshold": float(settings.WHISPER_VAD_THRESHOLD),
+            "min_silence_duration_ms": int(settings.WHISPER_VAD_MIN_SIL_MS),
+        }
+    else:
+        kwargs["vad_filter"] = False
+
+    if language:
+        kwargs["language"] = language
+
+    segments_iter, info = model.transcribe(audio_path, **kwargs)
+    segs = _collect_segments(segments_iter)
+    return segs, info
+
+
+def transcribe(audio_path: str) -> dict:
+    # NOTE: compute_type="int8" keeps CPU path fast; change if you have GPU
+    model = WhisperModel(settings.WHISPER_MODEL, compute_type="int8")
+
+    # Attempt 1 — tuned VAD (less aggressive, but still filters background)
+    try:
+        segs, info = _transcribe_once(model, audio_path, use_vad=True)
+        if not segs:
+            raise RuntimeError("no_segments_after_vad")
+    except Exception:
+        # Attempt 2 — turn VAD off
+        segs, info = _transcribe_once(model, audio_path, use_vad=False)
+        if not segs:
+            # Attempt 3 — optional language hint (still no VAD)
+            hint = settings.WHISPER_LANGUAGE_HINT.strip() or None
+            if hint:
+                segs, info = _transcribe_once(model, audio_path, use_vad=False, language=hint)
+            if not segs:
+                # Clear, actionable error for callers (Celery will record it)
+                raise RuntimeError("transcription_failed_no_speech_or_all_vad")
+
+    out = {
+        "language": getattr(info, "language", None),
+        "duration": float(getattr(info, "duration", 0.0)),
+        "segments": segs,
+        "text": " ".join(s["text"] for s in segs).strip(),
+    }
+
+    # Persist artifacts for debugging & downstream steps
+    p = Path(audio_path).parent / "transcript.json"
+    save_json(p, out)
+    with open(Path(audio_path).parent / "transcript.txt", "w", encoding="utf-8") as f:
+        f.write(out["text"])
+
+    return out
+from pathlib import Path
+from typing import Optional
+from faster_whisper import WhisperModel
+
+from ..config import settings
+from ..utils.fileio import save_json
+
+
+def _collect_segments(segments_iter):
+    segs = []
+    for s in segments_iter:
+        segs.append({
+            "start": float(s.start),
+            "end": float(s.end),
+            "text": s.text.strip()
+        })
+    return segs
+
+
+def _transcribe_once(
+    model: WhisperModel,
+    audio_path: str,
+    use_vad: bool,
+    language: Optional[str] = None,
+):
+    kwargs = {}
+    if use_vad:
+        kwargs["vad_filter"] = True
+        kwargs["vad_parameters"] = {
+            "threshold": float(settings.WHISPER_VAD_THRESHOLD),
+            "min_silence_duration_ms": int(settings.WHISPER_VAD_MIN_SIL_MS),
+        }
+    else:
+        kwargs["vad_filter"] = False
+
+    if language:
+        kwargs["language"] = language
+
+    segments_iter, info = model.transcribe(audio_path, **kwargs)
+    segs = _collect_segments(segments_iter)
+    return segs, info
+
+
+def transcribe(audio_path: str) -> dict:
+    # NOTE: compute_type="int8" keeps CPU path fast; change if you have GPU
+    model = WhisperModel(settings.WHISPER_MODEL, compute_type="int8")
+
+    # Attempt 1 — tuned VAD (less aggressive, but still filters background)
+    try:
+        segs, info = _transcribe_once(model, audio_path, use_vad=True)
+        if not segs:
+            raise RuntimeError("no_segments_after_vad")
+    except Exception:
+        # Attempt 2 — turn VAD off
+        segs, info = _transcribe_once(model, audio_path, use_vad=False)
+        if not segs:
+            # Attempt 3 — optional language hint (still no VAD)
+            hint = settings.WHISPER_LANGUAGE_HINT.strip() or None
+            if hint:
+                segs, info = _transcribe_once(model, audio_path, use_vad=False, language=hint)
+            if not segs:
+                # Clear, actionable error for callers (Celery will record it)
+                raise RuntimeError("transcription_failed_no_speech_or_all_vad")
+
+    out = {
+        "language": getattr(info, "language", None),
+        "duration": float(getattr(info, "duration", 0.0)),
+        "segments": segs,
+        "text": " ".join(s["text"] for s in segs).strip(),
+    }
+
+    # Persist artifacts for debugging & downstream steps
+    p = Path(audio_path).parent / "transcript.json"
+    save_json(p, out)
+    with open(Path(audio_path).parent / "transcript.txt", "w", encoding="utf-8") as f:
+        f.write(out["text"])
+
+    return out
+
+>>>
+
+backend/app/services/vectorstore.py
+<<<
+from qdrant_client import QdrantClient
+from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue
+from ..config import settings
+from .embeddings import embed_texts
+
+_client = None
+_collection = "oriel_chunks"
+_vector_size = None
+
+def get_client() -> QdrantClient:
+    global _client
+    if _client is None:
+        _client = QdrantClient(url=settings.QDRANT_URL, api_key=settings.QDRANT_API_KEY or None, timeout=180)
+    return _client
+
+def ensure_collection(vector_size: int):
+    client = get_client()
+    # Create the collection if it does not exist; otherwise leave it as-is.
+    try:
+        client.get_collection(collection_name=_collection)
+        # Optionally, you could check existing vector size and warn if mismatched.
+        return
+    except Exception:
+        client.create_collection(
+            collection_name=_collection,
+            vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE),
+        )
+
+def upsert_chunks(video_id: str, chunks: list[dict]):
+    # determine vector size via first embed
+    global _vector_size
+    texts = [c["text"] for c in chunks]
+    vectors = embed_texts(texts)
+    if _vector_size is None:
+        _vector_size = len(vectors[0])
+        ensure_collection(_vector_size)
+    client = get_client()
+    points = []
+    for c, v in zip(chunks, vectors):
+        points.append(PointStruct(
+            id=c["chunk_id"],
+            vector=v,
+            payload={
+                "video_id": video_id,
+                "source": c["source"],
+                "start": c["start"],
+                "end": c["end"],
+                "text": c["text"]
+            }
+        ))
+    client.upsert(collection_name=_collection, points=points)
+
+def search(query: str, top_k: int = 5, video_id: str | None = None):
+    """
+    Vector search over chunks. Returns a list of dicts with chunk metadata.
+    This version is Pylance-safe: it guards against optional payloads.
+    """
+    from typing import Any, Mapping, cast
+
+    qvec_list = embed_texts([query])
+    if not qvec_list:
+        # If embeddings failed or query is empty, return no results
+        return []
+    qvec = qvec_list[0]
+
+    client = get_client()
+    flt = None
+    if video_id:
+        flt = Filter(must=[FieldCondition(key="video_id", match=MatchValue(value=video_id))])
+
+    res = client.search(
+        collection_name=_collection,
+        query_vector=qvec,
+        limit=top_k,
+        query_filter=flt,
+        with_payload=True,
+    )
+
+    out: list[dict[str, Any]] = []
+    for r in res:
+        # r.payload is Optional[dict]; make it a Mapping for type-checking safety
+        payload: Mapping[str, Any] = cast(Mapping[str, Any], (getattr(r, "payload", None) or {}))
+        if not payload:
+            # If a result has no payload, skip it to avoid None subscripting
+            continue
+
+        out.append({
+            "chunk_id": str(getattr(r, "id", "")),
+            "score": float(getattr(r, "score", 0.0)),
+            "video_id": payload.get("video_id"),
+            "source": payload.get("source"),
+            "start": payload.get("start"),
+            "end": payload.get("end"),
+            "text": payload.get("text"),
+        })
+
+    return out
+from qdrant_client import QdrantClient
+from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue
+from ..config import settings
+from .embeddings import embed_texts
+
+_client = None
+_collection = "oriel_chunks"
+_vector_size = None
+
+def get_client() -> QdrantClient:
+    global _client
+    if _client is None:
+        _client = QdrantClient(url=settings.QDRANT_URL, api_key=settings.QDRANT_API_KEY or None, timeout=180)
+    return _client
+
+def ensure_collection(vector_size: int):
+    client = get_client()
+    # Create the collection if it does not exist; otherwise leave it as-is.
+    try:
+        client.get_collection(collection_name=_collection)
+        # Optionally, you could check existing vector size and warn if mismatched.
+        return
+    except Exception:
+        client.create_collection(
+            collection_name=_collection,
+            vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE),
+        )
+
+def upsert_chunks(video_id: str, chunks: list[dict]):
+    # determine vector size via first embed
+    global _vector_size
+    texts = [c["text"] for c in chunks]
+    vectors = embed_texts(texts)
+    if _vector_size is None:
+        _vector_size = len(vectors[0])
+        ensure_collection(_vector_size)
+    client = get_client()
+    points = []
+    for c, v in zip(chunks, vectors):
+        points.append(PointStruct(
+            id=c["chunk_id"],
+            vector=v,
+            payload={
+                "video_id": video_id,
+                "source": c["source"],
+                "start": c["start"],
+                "end": c["end"],
+                "text": c["text"]
+            }
+        ))
+    client.upsert(collection_name=_collection, points=points)
+
+def search(query: str, top_k: int = 5, video_id: str | None = None):
+    """
+    Vector search over chunks. Returns a list of dicts with chunk metadata.
+    This version is Pylance-safe: it guards against optional payloads.
+    """
+    from typing import Any, Mapping, cast
+
+    qvec_list = embed_texts([query])
+    if not qvec_list:
+        # If embeddings failed or query is empty, return no results
+        return []
+    qvec = qvec_list[0]
+
+    client = get_client()
+    flt = None
+    if video_id:
+        flt = Filter(must=[FieldCondition(key="video_id", match=MatchValue(value=video_id))])
+
+    res = client.search(
+        collection_name=_collection,
+        query_vector=qvec,
+        limit=top_k,
+        query_filter=flt,
+        with_payload=True,
+    )
+
+    out: list[dict[str, Any]] = []
+    for r in res:
+        # r.payload is Optional[dict]; make it a Mapping for type-checking safety
+        payload: Mapping[str, Any] = cast(Mapping[str, Any], (getattr(r, "payload", None) or {}))
+        if not payload:
+            # If a result has no payload, skip it to avoid None subscripting
+            continue
+
+        out.append({
+            "chunk_id": str(getattr(r, "id", "")),
+            "score": float(getattr(r, "score", 0.0)),
+            "video_id": payload.get("video_id"),
+            "source": payload.get("source"),
+            "start": payload.get("start"),
+            "end": payload.get("end"),
+            "text": payload.get("text"),
+        })
+
+    return out
+
+>>>
+
+backend/app/services/video.py
+<<<
+import subprocess
+import re
+import uuid
+from pathlib import Path
+from typing import Any, Optional, Tuple, cast
+
+from yt_dlp import YoutubeDL
+from yt_dlp.utils import DownloadError
+
+from ..config import settings
+from ..utils.logging import logger
+
+
+def _sanitize_filename(s: str) -> str:
+    return re.sub(r'[^a-zA-Z0-9_\-\.]', '_', s)[:64]
+
+
+def new_video_id() -> str:
+    return uuid.uuid4().hex[:12]
+
+
+def video_dir(video_id: str) -> Path:
+    return Path(settings.STORAGE_DIR) / video_id
+
+
+def download_video(url: str, video_id: str, title_hint: Optional[str] = None) -> Tuple[str, str, float]:
+    """
+    Download a video from URL to /data/{video_id}/video.mp4 (converting if needed).
+    Hardened for YouTube bot checks via optional cookies, UA, and player client.
+    """
+    out_dir = video_dir(video_id)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_tmpl = str(out_dir / "video.%(ext)s")
+
+    # Build options (typed as dict[str, Any] to keep Pylance happy)
+    ydl_opts: dict[str, Any] = {
+        "outtmpl": out_tmpl,
+        "quiet": True,
+        "no_warnings": True,
+        "noprogress": True,
+        "retries": 3,
+        "nocheckcertificate": True,
+        "format": "mp4/best",
+        "extractor_args": {
+            "youtube": {
+                # Using a more "human" player client helps bypass anti-bot interstitials
+                "player_client": [settings.YTDLP_PLAYER_CLIENT or "android"]
+            }
+        },
+    }
+
+    if settings.YTDLP_UA:
+        ydl_opts["http_headers"] = {"User-Agent": settings.YTDLP_UA}
+
+    if settings.YTDLP_COOKIEFILE:
+        ydl_opts["cookiefile"] = settings.YTDLP_COOKIEFILE
+
+    logger.info("yt-dlp starting", url=url, video_id=video_id)
+
+    try:
+        # Pylance stub for YoutubeDL.__init__ is very strict; cast silences the false-positive
+        ydl_params = cast(Any, ydl_opts)
+        with YoutubeDL(ydl_params) as ydl:
+            info = ydl.extract_info(url, download=True)
+    except DownloadError as e:
+        msg = str(e)
+        hint = ""
+        if "not a bot" in msg:
+            hint = " (YouTube bot-check blocked download; provide cookies.txt or upload the file manually.)"
+        logger.error("yt-dlp failed", url=url, video_id=video_id, error=msg)
+        raise RuntimeError(f"yt-dlp download failed: {msg}{hint}")
+
+    title = title_hint or info.get("title") or video_id
+    duration = float(info.get("duration") or 0.0)
+
+    # Normalize: convert mkv/webm/mov → mp4 if needed
+    for ext in ("mp4", "mkv", "webm", "mov"):
+        p = out_dir / f"video.{ext}"
+        if p.exists():
+            if ext != "mp4":
+                mp4 = out_dir / "video.mp4"
+                subprocess.run(
+                    ["ffmpeg", "-y", "-i", str(p), "-c:v", "libx264", "-c:a", "aac", str(mp4)],
+                    check=True
+                )
+                p.unlink(missing_ok=True)
+                return str(mp4), title, duration
+            return str(p), title, duration
+
+    raise RuntimeError("Video file not found after download")
+import subprocess
+import re
+import uuid
+from pathlib import Path
+from typing import Any, Optional, Tuple, cast
+
+from yt_dlp import YoutubeDL
+from yt_dlp.utils import DownloadError
+
+from ..config import settings
+from ..utils.logging import logger
+
+
+def _sanitize_filename(s: str) -> str:
+    return re.sub(r'[^a-zA-Z0-9_\-\.]', '_', s)[:64]
+
+
+def new_video_id() -> str:
+    return uuid.uuid4().hex[:12]
+
+
+def video_dir(video_id: str) -> Path:
+    return Path(settings.STORAGE_DIR) / video_id
+
+
+def download_video(url: str, video_id: str, title_hint: Optional[str] = None) -> Tuple[str, str, float]:
+    """
+    Download a video from URL to /data/{video_id}/video.mp4 (converting if needed).
+    Hardened for YouTube bot checks via optional cookies, UA, and player client.
+    """
+    out_dir = video_dir(video_id)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_tmpl = str(out_dir / "video.%(ext)s")
+
+    # Build options (typed as dict[str, Any] to keep Pylance happy)
+    ydl_opts: dict[str, Any] = {
+        "outtmpl": out_tmpl,
+        "quiet": True,
+        "no_warnings": True,
+        "noprogress": True,
+        "retries": 3,
+        "nocheckcertificate": True,
+        "format": "mp4/best",
+        "extractor_args": {
+            "youtube": {
+                # Using a more "human" player client helps bypass anti-bot interstitials
+                "player_client": [settings.YTDLP_PLAYER_CLIENT or "android"]
+            }
+        },
+    }
+
+    if settings.YTDLP_UA:
+        ydl_opts["http_headers"] = {"User-Agent": settings.YTDLP_UA}
+
+    if settings.YTDLP_COOKIEFILE:
+        ydl_opts["cookiefile"] = settings.YTDLP_COOKIEFILE
+
+    logger.info("yt-dlp starting", url=url, video_id=video_id)
+
+    try:
+        # Pylance stub for YoutubeDL.__init__ is very strict; cast silences the false-positive
+        ydl_params = cast(Any, ydl_opts)
+        with YoutubeDL(ydl_params) as ydl:
+            info = ydl.extract_info(url, download=True)
+    except DownloadError as e:
+        msg = str(e)
+        hint = ""
+        if "not a bot" in msg:
+            hint = " (YouTube bot-check blocked download; provide cookies.txt or upload the file manually.)"
+        logger.error("yt-dlp failed", url=url, video_id=video_id, error=msg)
+        raise RuntimeError(f"yt-dlp download failed: {msg}{hint}")
+
+    title = title_hint or info.get("title") or video_id
+    duration = float(info.get("duration") or 0.0)
+
+    # Normalize: convert mkv/webm/mov → mp4 if needed
+    for ext in ("mp4", "mkv", "webm", "mov"):
+        p = out_dir / f"video.{ext}"
+        if p.exists():
+            if ext != "mp4":
+                mp4 = out_dir / "video.mp4"
+                subprocess.run(
+                    ["ffmpeg", "-y", "-i", str(p), "-c:v", "libx264", "-c:a", "aac", str(mp4)],
+                    check=True
+                )
+                p.unlink(missing_ok=True)
+                return str(mp4), title, duration
+            return str(p), title, duration
+
+    raise RuntimeError("Video file not found after download")
+
+>>>
+
+backend/app/services/__init__.py
+<<<
+[empty file]
+>>>
+
+backend/app/utils/fileio.py
+<<<
+import os
+import json
+from pathlib import Path
+from typing import Any
+
+def ensure_dir(p: str | Path) -> Path:
+    Path(p).mkdir(parents=True, exist_ok=True)
+    return Path(p)
+
+def save_json(p: str | Path, obj: Any) -> None:
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=2)
+import os
+import json
+from pathlib import Path
+from typing import Any
+
+def ensure_dir(p: str | Path) -> Path:
+    Path(p).mkdir(parents=True, exist_ok=True)
+    return Path(p)
+
+def save_json(p: str | Path, obj: Any) -> None:
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=2)
+
+>>>
+
+backend/app/utils/logging.py
+<<<
+import structlog
+import logging
+import sys
+
+def configure_logging():
+    logging.basicConfig(stream=sys.stdout, level=logging.INFO)
+    structlog.configure(
+        processors=[
+            structlog.processors.TimeStamper(fmt="iso"),
+            structlog.stdlib.add_log_level,
+            structlog.processors.JSONRenderer()
+        ]
+    )
+    return structlog.get_logger()
+
+logger = configure_logging()
+import structlog
+import logging
+import sys
+
+def configure_logging():
+    logging.basicConfig(stream=sys.stdout, level=logging.INFO)
+    structlog.configure(
+        processors=[
+            structlog.processors.TimeStamper(fmt="iso"),
+            structlog.stdlib.add_log_level,
+            structlog.processors.JSONRenderer()
+        ]
+    )
+    return structlog.get_logger()
+
+logger = configure_logging()
+
+>>>
+
+backend/app/utils/__init__.py
+<<<
+#Emptyy#Emptyy
+>>>
+
+frontend/Dockerfile
+<<<
+FROM python:3.11-slim
+
+WORKDIR /app
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+COPY streamlit_app.py /app/streamlit_app.py
+
+EXPOSE 8501
+CMD ["streamlit", "run", "streamlit_app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+FROM python:3.11-slim
+
+WORKDIR /app
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+COPY streamlit_app.py /app/streamlit_app.py
+
+EXPOSE 8501
+CMD ["streamlit", "run", "streamlit_app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+
+>>>
+
+frontend/requirements.txt
+<<<
+streamlit==1.38.0
+requests==2.32.3
+streamlit==1.38.0
+requests==2.32.3
+
+>>>
+
+frontend/streamlit_app.py
+<<<
+import os
+import time
+import requests
+import streamlit as st
+
+API = os.environ.get("BACKEND_URL", "http://backend:8000")
+
+st.set_page_config(page_title="Oriel", layout="wide")
+st.title("🎓 Oriel — Learn Videos Faster with RAG")
+
+tab1, tab2 = st.tabs(["➕ Ingest Video", "💬 Ask & Explore"])
+
+with tab1:
+    st.subheader("Ingest from URL")
+    url = st.text_input("YouTube/Direct video URL")
+    title = st.text_input("Title (optional)")
+
+    url_btn_disabled = not bool(url)
+    if st.button("Ingest URL", type="primary", disabled=url_btn_disabled):
+        r = requests.post(f"{API}/api/ingest/url", json={"url": url, "title": title})
+        if r.ok:
+            data = r.json()
+            st.success(f"Job started. Job ID: {data['job_id']} | Video ID: {data['video_id']}")
+            st.session_state["last_job"] = data
+        else:
+            st.error(r.text)
+
+    st.divider()
+    st.subheader("Upload a video")
+    up = st.file_uploader("Choose video file (mp4 preferred)", type=["mp4", "mov", "mkv", "webm"])
+    if up is not None:
+        if st.button("Upload & Ingest", type="primary"):
+            files = {"file": (up.name, up.getvalue(), up.type or "application/octet-stream")}
+            r = requests.post(f"{API}/api/ingest/upload", files=files)
+            if r.ok:
+                data = r.json()
+                st.success(f"Job started. Job ID: {data['job_id']} | Video ID: {data['video_id']}")
+                st.session_state["last_job"] = data
+            else:
+                st.error(r.text)
+
+    st.divider()
+    last = st.session_state.get("last_job")
+    if last:
+        st.subheader("Track Last Job")
+        placeholder = st.empty()
+        for _ in range(120):
+            r = requests.get(f"{API}/api/jobs/{last['job_id']}")
+            if r.ok:
+                try:
+                    j = r.json()
+                except Exception:
+                    placeholder.error(f"Job status parse error: {r.text[:200]}...")
+                    break
+                placeholder.info(f"Status: **{j['status']}** | Detail: {j.get('detail','')} | Video: {j.get('video_id','')}")
+                if j["status"] in ("SUCCESS", "completed", "FAILURE", "error", "REVOKED"):
+                    break
+            else:
+                placeholder.error(f"Job status HTTP {r.status_code}: {r.text[:200]}...")
+                break
+            time.sleep(2)
+
+with tab2:
+    st.subheader("Ask a question")
+    query = st.text_input("Your question")
+    video_id = st.text_input("Restrict to Video ID (optional)")
+    top_k = st.slider("Top-k context chunks", 1, 10, 5)
+    if st.button("Ask", type="primary", disabled=not query):
+        r = requests.post(f"{API}/api/query", json={"query": query, "top_k": top_k, "video_id": video_id or None})
+        if r.ok:
+            res = r.json()
+            st.markdown("### Answer")
+            st.write(res["answer"])
+            st.markdown("### References")
+            for ref in res["references"]:
+                with st.expander(f"{ref['source']} | {ref['chunk_id']} | {ref['start']:.0f}-{ref['end']:.0f}s"):
+                    st.write(ref["text_snippet"])
+        else:
+            st.error(r.text)
+import os
+import time
+import requests
+import streamlit as st
+
+API = os.environ.get("BACKEND_URL", "http://backend:8000")
+
+st.set_page_config(page_title="Oriel", layout="wide")
+st.title("🎓 Oriel — Learn Videos Faster with RAG")
+
+tab1, tab2 = st.tabs(["➕ Ingest Video", "💬 Ask & Explore"])
+
+with tab1:
+    st.subheader("Ingest from URL")
+    url = st.text_input("YouTube/Direct video URL")
+    title = st.text_input("Title (optional)")
+
+    url_btn_disabled = not bool(url)
+    if st.button("Ingest URL", type="primary", disabled=url_btn_disabled):
+        r = requests.post(f"{API}/api/ingest/url", json={"url": url, "title": title})
+        if r.ok:
+            data = r.json()
+            st.success(f"Job started. Job ID: {data['job_id']} | Video ID: {data['video_id']}")
+            st.session_state["last_job"] = data
+        else:
+            st.error(r.text)
+
+    st.divider()
+    st.subheader("Upload a video")
+    up = st.file_uploader("Choose video file (mp4 preferred)", type=["mp4", "mov", "mkv", "webm"])
+    if up is not None:
+        if st.button("Upload & Ingest", type="primary"):
+            files = {"file": (up.name, up.getvalue(), up.type or "application/octet-stream")}
+            r = requests.post(f"{API}/api/ingest/upload", files=files)
+            if r.ok:
+                data = r.json()
+                st.success(f"Job started. Job ID: {data['job_id']} | Video ID: {data['video_id']}")
+                st.session_state["last_job"] = data
+            else:
+                st.error(r.text)
+
+    st.divider()
+    last = st.session_state.get("last_job")
+    if last:
+        st.subheader("Track Last Job")
+        placeholder = st.empty()
+        for _ in range(120):
+            r = requests.get(f"{API}/api/jobs/{last['job_id']}")
+            if r.ok:
+                try:
+                    j = r.json()
+                except Exception:
+                    placeholder.error(f"Job status parse error: {r.text[:200]}...")
+                    break
+                placeholder.info(f"Status: **{j['status']}** | Detail: {j.get('detail','')} | Video: {j.get('video_id','')}")
+                if j["status"] in ("SUCCESS", "completed", "FAILURE", "error", "REVOKED"):
+                    break
+            else:
+                placeholder.error(f"Job status HTTP {r.status_code}: {r.text[:200]}...")
+                break
+            time.sleep(2)
+
+with tab2:
+    st.subheader("Ask a question")
+    query = st.text_input("Your question")
+    video_id = st.text_input("Restrict to Video ID (optional)")
+    top_k = st.slider("Top-k context chunks", 1, 10, 5)
+    if st.button("Ask", type="primary", disabled=not query):
+        r = requests.post(f"{API}/api/query", json={"query": query, "top_k": top_k, "video_id": video_id or None})
+        if r.ok:
+            res = r.json()
+            st.markdown("### Answer")
+            st.write(res["answer"])
+            st.markdown("### References")
+            for ref in res["references"]:
+                with st.expander(f"{ref['source']} | {ref['chunk_id']} | {ref['start']:.0f}-{ref['end']:.0f}s"):
+                    st.write(ref["text_snippet"])
+        else:
+            st.error(r.text)
+
+>>>
+
+shared/cookies.txt
+<<<
+# Netscape HTTP Cookie File
+# This file is generated by yt-dlp.  Do not edit.
+
+.youtube.com	TRUE	/	FALSE	0	PREF	hl=en&tz=UTC
+.youtube.com	TRUE	/	TRUE	0	SOCS	CAI
+.youtube.com	TRUE	/	TRUE	0	YSC	66wlJzi6pUc
+.youtube.com	TRUE	/	TRUE	1774343111	VISITOR_INFO1_LIVE	tRiaprqrPAA
+.youtube.com	TRUE	/	TRUE	1774343111	VISITOR_PRIVACY_METADATA	CgJJThIEGgAgZw%3D%3D
+.youtube.com	TRUE	/	TRUE	1774331858	__Secure-ROLLOUT_TOKEN	CNyv67qAz-P-gQEQnaCZqYXyjwMYjJfsxZ3zjwM%3D
+.youtube.com	TRUE	/	TRUE	1758792911	GPS	1
+# Netscape HTTP Cookie File
+# This file is generated by yt-dlp.  Do not edit.
+
+.youtube.com	TRUE	/	FALSE	0	PREF	hl=en&tz=UTC
+.youtube.com	TRUE	/	TRUE	0	SOCS	CAI
+.youtube.com	TRUE	/	TRUE	0	YSC	66wlJzi6pUc
+.youtube.com	TRUE	/	TRUE	1774343111	VISITOR_INFO1_LIVE	tRiaprqrPAA
+.youtube.com	TRUE	/	TRUE	1774343111	VISITOR_PRIVACY_METADATA	CgJJThIEGgAgZw%3D%3D
+.youtube.com	TRUE	/	TRUE	1774331858	__Secure-ROLLOUT_TOKEN	CNyv67qAz-P-gQEQnaCZqYXyjwMYjJfsxZ3zjwM%3D
+.youtube.com	TRUE	/	TRUE	1758792911	GPS	1
+
+>>>
+
+worker/Dockerfile
+<<<
+# Reuse backend image to keep deps consistent
+FROM python:3.11-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg tesseract-ocr libgl1 libglib2.0-0 gcc g++ build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY ../backend/requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+COPY ../backend/app /app/app
+COPY start_worker.sh /app/start_worker.sh
+RUN chmod +x /app/start_worker.sh
+
+CMD ["/bin/bash", "/app/start_worker.sh"]
+# Reuse backend image to keep deps consistent
+FROM python:3.11-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg tesseract-ocr libgl1 libglib2.0-0 gcc g++ build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY ../backend/requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+COPY ../backend/app /app/app
+COPY start_worker.sh /app/start_worker.sh
+RUN chmod +x /app/start_worker.sh
+
+CMD ["/bin/bash", "/app/start_worker.sh"]
+
+>>>
+
+worker/start_worker.sh
+<<<
+#!/usr/bin/env bash
+set -e
+celery -A app.tasks.celery_app worker --loglevel=INFO --concurrency=1
+#!/usr/bin/env bash
+set -e
+celery -A app.tasks.celery_app worker --loglevel=INFO --concurrency=1
+
+>>>
+

@@ -1,0 +1,16 @@
+Encapsulation
+
+The act of putting various components together (in a
+capsule)
+In java, the variables and methods are the components that
+
+are wrapped inside a single unit named class
+
+Allthe methods and vari. of a class remain hidden from
+any other class
+
+A automatic drink vending machine is an example of
+encapsulation
+
+Cold drinks inside the machine are data that is wrapped inside
+a single unit cold drink vendi achine

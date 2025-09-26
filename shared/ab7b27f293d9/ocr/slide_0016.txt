@@ -1,0 +1,9 @@
+~ Hierarchical Inheritance
+
+° If a number of classes are derived from a single
+base class, it is called hierarchical inheritance
+
+Ba clady
+classes. Bp
+
+r —— ae

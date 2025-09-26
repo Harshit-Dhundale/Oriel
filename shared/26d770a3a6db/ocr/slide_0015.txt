@@ -1,0 +1,9 @@
+a Multilevenhéieritance
+
+° Class that has more th sub-@ parent class 1s called
+multi-level inhentance inherthat the classes must be
+at different levels. Henoarentre exists a single base
+class and single deriveinheris but multiple
+
+intermediate base at
+=

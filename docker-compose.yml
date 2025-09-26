@@ -1,0 +1,64 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-oriel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-oriel}
+      POSTGRES_DB: ${POSTGRES_DB:-oriel}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  backend:
+    build: ./backend
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - qdrant
+      - redis
+    volumes:
+      - ./shared:/data
+    ports:
+      - "8000:8000"
+
+  worker:
+    build: ./backend
+    env_file:
+      - .env
+    command: ["/bin/bash", "-c", "bash /app/worker_boot.sh"]
+    depends_on:
+      - backend
+      - redis
+    volumes:
+      - ./shared:/data
+
+  frontend:
+    build: ./frontend
+    env_file:
+      - .env
+    depends_on:
+      - backend
+    volumes:
+      - ./shared:/data
+    ports:
+      - "8501:8501"
+
+volumes:
+  pgdata:
+  qdrant_storage:

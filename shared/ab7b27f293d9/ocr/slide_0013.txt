@@ -1,0 +1,9 @@
+Types of Inheritance
+
+® The act of GAieritance
+
+he cla:
+subclass
+
+t support multiple inhentances
+in be achieved through

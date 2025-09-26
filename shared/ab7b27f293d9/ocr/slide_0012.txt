@@ -1,0 +1,24 @@
+Inheritance
+
+The act of deriving new things from existing things
+in Java, one class can acquire all the properties and
+other some other class
+
+The class which inherits some
+sub class
+
+The class which ts inhe
+Inheritance h
+the reusability of the
+Example
+
+Rickshaw
+
+Phone
+
+haviors of
+
+er class 1s known as child class OF
+
+as parent class oF super class
+sent code because it increases,

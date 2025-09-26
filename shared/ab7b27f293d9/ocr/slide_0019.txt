@@ -1,0 +1,13 @@
+Polymorphism
+© One entity many forms.
+
+The word polymorphism comprises two words. poly
+which means many, and morph, which means forms
+
+In OOPs, polymorphism is the property that helps to
+performa single task in different ways
+
+Let us consider a real-life example of polymorphism. A
+woman at the same time can be a mother, wife, sister,
+daughter, etc Here, a woman is an entity having
+different forms

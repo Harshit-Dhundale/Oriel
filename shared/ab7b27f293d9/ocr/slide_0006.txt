@@ -1,0 +1,13 @@
+Methods in java
+
+e Amethod is a block of code which only runs when it
+Is called
+
+e You can pass data. known as parameters, into a
+method
+
+Methods are used to perform certain actions, and
+they are also kn as functions
+
+° Why use methods? To reuse code: define the code
+once, and use it many times

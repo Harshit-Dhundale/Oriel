@@ -1,0 +1,14 @@
+W 1s
+
+Programming?
+
+© Object Oriented Programming tnes to map code
+instructions with real world making the code short
+and easier to understand
+
+© Solving a problem by creating objects is one of the
+most popular approach in programming
+
+» It follows DRY principle -Do Not Repeat Yourself
+
+This is called object oriented programming

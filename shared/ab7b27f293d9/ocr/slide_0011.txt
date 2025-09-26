@@ -1,0 +1,10 @@
+Abstraction
+
+* Let's suppose you want to turn on the bulb in your room
+What do you do to switch on the bulb. You simply press
+the button and the light bulb turns on. Right? Notice that
+here you're only concerned with your final result
+
+» More formally, data abstraction is the way through which
+only the essential info is st to the user, and all the
+internal details remain hidden from the user
